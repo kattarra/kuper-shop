@@ -16,6 +16,7 @@
   .tg-link{font-size:12px;color:var(--muted);text-decoration:none}
   .cart-btn{position:relative;background:var(--card2);border:1px solid var(--border);color:var(--text);padding:8px 14px;border-radius:10px;font-size:14px;cursor:pointer;white-space:nowrap}
   .cart-btn .badge{position:absolute;top:-6px;right:-6px;background:var(--accent);color:#fff;font-size:11px;min-width:18px;height:18px;border-radius:9px;display:flex;align-items:center;justify-content:center;padding:0 4px}
+  .order-notice{margin:14px 16px 8px;padding:18px 16px;border:2px solid #ff3030;border-radius:14px;background:rgba(255,48,48,.12);color:#ff3838;text-align:center;font-size:clamp(20px,5vw,28px);font-weight:900;line-height:1.2;letter-spacing:.3px;box-shadow:0 0 22px rgba(255,48,48,.16)}
   .promos{display:flex;gap:10px;overflow-x:auto;padding:12px 16px 4px;scrollbar-width:none} .promos::-webkit-scrollbar{display:none}
   .promo{flex-shrink:0;width:240px;height:120px;border-radius:14px;overflow:hidden;position:relative;background:linear-gradient(135deg,#2b3a67,#1a1d24);border:1px solid var(--border);display:flex;align-items:flex-end;padding:12px;cursor:pointer}
   .promo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.85}
@@ -106,6 +107,7 @@
   <button class="cart-btn" onclick="openCart()">Корзина <span class="badge" id="badge">0</span></button>
 </header>
 
+<div class="order-notice" role="status" aria-live="polite">ЗАКАЗЫ ВРЕМЕННО НЕ ПРИНИМАЮТСЯ</div>
 <div class="promos" id="promos"></div>
 <div class="search-wrap"><input id="productSearch" type="search" placeholder="Поиск товаров..." autocomplete="off" aria-label="Поиск товаров" oninput="setSearch(this.value)"></div>
 <div class="cats" id="cats"></div>
@@ -1044,7 +1046,7 @@ function cartItems(){ return Object.keys(cart).map(i=>({i:+i, qty:cart[i], p:PRO
 function cartSum(){ return cartItems().reduce((s,x)=>s+x.p.price*x.qty,0); }
 function openCart(){ renderCart(); document.getElementById("overlay").classList.add("show"); document.getElementById("cartSheet").classList.add("show"); }
 function closeCart(){ document.getElementById("overlay").classList.remove("show"); document.getElementById("cartSheet").classList.remove("show"); }
-function renderCart(){ const body = document.getElementById("cartBody"); const items = cartItems(); if(!items.length){ body.innerHTML = `<div class="empty">Корзина пуста</div>`; document.getElementById("totals").innerHTML = ""; document.getElementById("checkoutBtn").disabled = true; return; } document.getElementById("checkoutBtn").disabled = false; body.innerHTML = items.map(x=>`<div class="ci"><div class="ci-name">${escapeHtml(x.p.name)}<br><span style="color:var(--muted);font-size:11px">${x.p.price} ₽ × ${x.qty}</span></div><div class="qty"><button onclick="dec(${x.i})">−</button><span>${x.qty}</span><button onclick="inc(${x.i})">+</button></div><div class="ci-price">${x.p.price*x.qty} ₽</div></div>`).join("") + `<div class="delivery"><input type="checkbox" id="delivChk" ${deliveryOn?'checked':''} onchange="toggleDelivery(this)"><label for="delivChk">Доставка курьером — 199 ₽</label></div>`; renderTotals(); }
+function renderCart(){ const body = document.getElementById("cartBody"); const items = cartItems(); if(!items.length){ body.innerHTML = `<div class="empty">Корзина пуста</div>`; document.getElementById("totals").innerHTML = ""; document.getElementById("checkoutBtn").disabled = true; return; } document.getElementById("checkoutBtn").disabled = true; body.innerHTML = items.map(x=>`<div class="ci"><div class="ci-name">${escapeHtml(x.p.name)}<br><span style="color:var(--muted);font-size:11px">${x.p.price} ₽ × ${x.qty}</span></div><div class="qty"><button onclick="dec(${x.i})">−</button><span>${x.qty}</span><button onclick="inc(${x.i})">+</button></div><div class="ci-price">${x.p.price*x.qty} ₽</div></div>`).join("") + `<div class="delivery"><input type="checkbox" id="delivChk" ${deliveryOn?'checked':''} onchange="toggleDelivery(this)"><label for="delivChk">Доставка курьером — 199 ₽</label></div>`; renderTotals(); }
 function toggleDelivery(el){ deliveryOn = el.checked; renderTotals(); }
 function renderTotals(){ const sum = cartSum(); const del = deliveryOn && sum>0 ? 199 : 0; document.getElementById("totals").innerHTML = `<div class="line"><span>Товары</span><span>${sum} ₽</span></div><div class="line"><span>Доставка</span><span>${del} ₽</span></div><div class="line total"><span>Итого</span><span>${sum+del} ₽</span></div>`; }
 function inc(i){ if(cart[i] < PRODUCTS[i].stock){ cart[i]++; renderCart(); renderGrid(); updateBadge(); } else toast("Больше нет"); }
@@ -1055,6 +1057,7 @@ function selectPaymentMethod(method){
  document.querySelectorAll("[data-payment-method]").forEach(el=>el.classList.toggle("selected",el.dataset.paymentMethod===method));
 }
 function showForm(){
+ toast("Заказы временно не принимаются");return;
  closeCart();const sum=cartSum(),del=deliveryOn?199:0,total=sum+del;selectedPaymentMethod="cash";
  document.getElementById("formBody").innerHTML=`<div class="field"><label>Имя</label><input id="fName" placeholder="Иван"></div><div class="field"><label>Телефон</label><input id="fPhone" placeholder="+7 900 000-00-00" type="tel"></div><div class="field"><label>Адрес доставки</label><input id="fAddr" placeholder="Улица, дом, квартира"></div>
  <div class="field"><label>Способ оплаты</label><div class="payment-options">
@@ -1067,6 +1070,7 @@ function showForm(){
 }
 function closeForm(){ document.getElementById("overlay").classList.remove("show"); document.getElementById("formSheet").classList.remove("show"); }
 async function submitOrder(total){
+ toast("Заказы временно не принимаются");return;
  const name=document.getElementById("fName").value.trim();
  const phone=document.getElementById("fPhone").value.trim();
  const addr=document.getElementById("fAddr").value.trim();
